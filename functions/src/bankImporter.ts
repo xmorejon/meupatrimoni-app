@@ -78,6 +78,14 @@ const BANK_RULES: BankRule[] = [
     merchantRegex: /en\s+([^.]+)\.\s*Consulta/i,
     operation: "Pago",
   },
+  {
+    cardIdentifier: "1031",
+    query:
+      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "1031" subject:(Pago realizado con tu tarjeta)',
+    amountRegex: /has pagado\s+(\d+[,.]\d{2})\s+EUR/i,
+    merchantRegex: /1031\s+en\s+([^.]+)/i,
+    operation: "Pago",
+  },
 ];
 
 function getEmailBody(payload: any): string {
