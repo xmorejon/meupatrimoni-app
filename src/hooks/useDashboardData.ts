@@ -7,6 +7,9 @@ export function useDashboardData(user: User | null | undefined) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isFetching, setIsFetching] = useState(false);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const refresh = () => setRefreshTrigger((prev) => prev + 1);
 
   useEffect(() => {
     async function fetchData() {
@@ -30,7 +33,7 @@ export function useDashboardData(user: User | null | undefined) {
     }
 
     fetchData();
-  }, [user]);
+  }, [user, refreshTrigger]);
 
-  return { data, error, isFetching };
+  return { data, error, isFetching, refresh };
 }

@@ -49,6 +49,7 @@ import { ItemHistoryDialog } from "@/components/dashboard/ItemHistoryDialog";
 import { demoData } from "@/lib/demo-data";
 interface DashboardClientProps {
   data: DashboardData | null;
+  onRefreshData?: () => void;
 }
 
 // Define a more accurate type for the values coming from the dialog
@@ -63,7 +64,10 @@ const typeTranslations = {
   Asset: "Actiu",
 };
 
-export const DashboardClient: FC<DashboardClientProps> = ({ data }) => {
+export const DashboardClient: FC<DashboardClientProps> = ({
+  data,
+  onRefreshData,
+}) => {
   const router = useRouter();
   const { toast } = useToast();
   const [isCsvImporterOpen, setIsCsvImporterOpen] = useState(false);
@@ -137,6 +141,9 @@ export const DashboardClient: FC<DashboardClientProps> = ({ data }) => {
         title: "Èxit",
         description: `${translatedType} '${values.name}' ${action} correctament.`,
       });
+      if (onRefreshData) {
+        onRefreshData();
+      }
       router.refresh(); // Re-fetch data
     } catch (error) {
       console.error(`Failed to add/update ${type}:`, error);

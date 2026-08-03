@@ -9,7 +9,7 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 
 export default function Home() {
   const { user, loading: authLoading } = useAuth();
-  const { data, error, isFetching } = useDashboardData(user);
+  const { data, error, isFetching, refresh } = useDashboardData(user);
 
   const isLoading = authLoading || isFetching;
 
@@ -20,7 +20,7 @@ export default function Home() {
       ) : error ? (
         <div>Error: {error}</div>
       ) : data ? (
-        <DashboardClient data={data} />
+        <DashboardClient data={data} onRefreshData={refresh} />
       ) : user ? (
         <div>No dashboard data available.</div>
       ) : (
