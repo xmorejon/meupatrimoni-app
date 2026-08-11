@@ -47,13 +47,13 @@ export const baseSchema = z.object({
 // Create two distinct, static schemas. This is the robust solution that avoids confusing TypeScript.
 export const bankDebtSchema = baseSchema.extend({
   balance: z.coerce
-    .number({ invalid_type_error: "El valor ha de ser un número." })
+    .number({ message: "El valor ha de ser un número." })
     .nonnegative({ message: "El valor no pot ser negatiu." }),
 });
 
 export const assetSchema = baseSchema.extend({
   value: z.coerce
-    .number({ invalid_type_error: "El valor ha de ser un número." })
+    .number({ message: "El valor ha de ser un número." })
     .nonnegative({ message: "El valor no pot ser negatiu." }),
 });
 
@@ -136,7 +136,7 @@ export const EntryDialog: FC<EntryDialogProps> = ({
   };
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema as ZodType<FormValues>),
+    resolver: zodResolver(formSchema) as Resolver<FormValues>,
     defaultValues: getDefaults(),
   });
 

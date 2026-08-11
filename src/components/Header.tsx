@@ -43,7 +43,7 @@ export const Header = () => {
           </DialogContent>
         </Dialog>
       </nav>
-      <UserButton afterSignOutUrl="/" />
+      <UserButton />
     </header>
   );
 };
