@@ -169,3 +169,30 @@ Hosting:
 Functions:
 "npm run build" in the functions folder
 "firebase deploy --only functions" in the root path
+
+## 🛠️ Troubleshooting
+
+### Refreshing the Gmail OAuth Token
+If you see an error like `invalid_grant: Token has been expired or revoked` in the Firebase Functions logs, you need to generate a new Gmail OAuth refresh token and update your Firebase Secrets.
+
+1. Go to the [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground/).
+2. Click the **Gear Icon** (⚙️) in the top right to open "OAuth 2.0 configuration".
+3. Check **"Use your own OAuth credentials"**.
+4. Enter your app's **Client ID** (`GMAIL_CLIENT_ID`) and **Client secret** (`GMAIL_CLIENT_SECRET`). Close the panel.
+5. Under **Step 1: Select & authorize APIs**, scroll down and click on **Gmail API v1**.
+6. Select the scope `https://www.googleapis.com/auth/gmail.modify`.
+7. Click **Authorize APIs**, log in with the connected Gmail account, and grant permissions.
+8. Under **Step 2: Exchange authorization code for tokens**, click **Exchange authorization code for tokens**.
+9. Copy the **Refresh token** value (it should start with `1//`). Do NOT copy the Authorization code.
+10. In your terminal, run the following to update the Firebase Secret:
+    ```bash
+    cd functions
+    firebase functions:secrets:set GMAIL_REFRESH_TOKEN
+    ```
+11. Paste the new refresh token when prompted.
+12. Deploy the functions to apply the new secret:
+    ```bash
+    npm run build
+    cd ..
+    firebase deploy --only functions
+    ```

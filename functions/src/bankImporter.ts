@@ -57,7 +57,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "4830",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:"S\'han retingut diners de la targeta"',
+      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:(S\'han retingut diners de la targeta)',
     amountRegex: /una\s+retenci(?:o|ó)n? de\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /t'informem que\s+(.+?)\s+ha efectuat/i,
     operation: "Retenció",
@@ -65,7 +65,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "4830",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:"S\'ha efectuat un pagament amb la targeta"',
+      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:(S\'ha efectuat un pagament amb la targeta)',
     amountRegex: /has pagat\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /EUR a\s+(.+?)\s+amb la targeta/i,
     operation: "Pagament",
