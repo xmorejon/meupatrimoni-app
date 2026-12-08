@@ -31,5 +31,10 @@
   "private": true,
   "overrides": {
     "undici": "6.24.1"
+  },
+  "allowScripts": {
+    "@firebase/util@1.15.1": true,
+    "protobufjs@7.6.5": true,
+    "unrs-resolver@1.12.2": true
   }
 }

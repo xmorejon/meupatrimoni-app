@@ -1,7 +1,7 @@
 import { onRequest } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import { parse } from "csv-parse/sync";
-import { db } from "./firebase";
+import { getDb, getAuth } from "./firebase";
 import { getOrCreateEntry } from "./utils";
 
 // Helper to parse DD/MM/YYYY
@@ -43,7 +43,7 @@ export const importCsv = onRequest(
 
     const token = authorization.split("Bearer ")[1];
     try {
-      await admin.auth().verifyIdToken(token);
+      await getAuth().verifyIdToken(token);
     } catch (error) {
       res.status(401).send("Unauthorized");
       return;
@@ -60,6 +60,7 @@ export const importCsv = onRequest(
     }
 
     try {
+      const db = getDb();
       const records = parse(csvData, {
         columns: true,
         skip_empty_lines: true,

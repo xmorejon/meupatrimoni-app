@@ -1,6 +1,6 @@
 import * as admin from "firebase-admin";
 import { startOfDay, endOfDay } from "date-fns";
-import { db } from "./firebase";
+import { getDb } from "./firebase";
 
 /**
  * Finds an existing daily entry for a given item or prepares a new document reference.
@@ -19,6 +19,7 @@ export async function getOrCreateEntry(
 ) {
   const start = startOfDay(timestamp.toDate());
   const end = endOfDay(timestamp.toDate());
+  const db = getDb();
   const q = db
     .collection(collectionName)
     .where(itemIdField, "==", itemId)

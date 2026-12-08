@@ -4,7 +4,7 @@ import * as logger from "firebase-functions/logger";
 import axios from "axios";
 import { URL, URLSearchParams } from "url";
 import { getOrCreateEntry } from "./utils"; // Assuming getOrCreateEntry is in utils.ts
-import { db } from "./firebase"; // Import db from firebase.ts
+import { getDb } from "./firebase"; // Import lazy Firestore getter from firebase.ts
 import * as admin from "firebase-admin"; // Explicitly import admin
 
 const secrets = ["TRUELAYER_CLIENT_ID", "TRUELAYER_CLIENT_SECRET"];
@@ -135,6 +135,7 @@ export const handleTrueLayerCallback = onCall({ secrets }, async (request) => {
     const accounts = accountsResponse.data.results;
     logger.info(`Fetched ${accounts.length} raw accounts from TrueLayer.`);
 
+    const db = getDb();
     const batch = db.batch();
     const newlyImportedAccountsForClient = [];
     const now = admin.firestore.Timestamp.now();
@@ -362,6 +363,7 @@ export const refreshTruelayerData = onCall({ secrets }, async (request) => {
     );
   }
 
+  const db = getDb();
   const banksSnapshot = await db
     .collection("banks")
     .where("truelayer", "!=", null)

@@ -1,8 +1,7 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { google } from "googleapis";
 import { startOfDay, endOfDay } from "date-fns";
-import { db, admin } from "./firebase";
+import { getDb, admin } from "./firebase";
 
 // Configuration
 interface BankRule {
@@ -17,7 +16,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "4830",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:"Compres" -subject:"petició"',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "4830" subject:"Compres" -subject:"petició"',
     amountRegex: /pagament de\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /4830\s+en\s+([^.]+)/i,
     operation: "Compres",
@@ -25,7 +24,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "4830",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:"Compres (petició d\'autorització)"',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "4830" subject:"Compres (petició d\'autorització)"',
     amountRegex: /una\s+retenci(?:o|ó)n? de\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /per part de\s+(.+?)\s+amb la targeta/i,
     operation: "Online",
@@ -33,7 +32,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "1031",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "1031" subject:"Compras" -subject:"petición"',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "1031" subject:"Compras" -subject:"petición"',
     amountRegex: /pago de\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /1031\s+en\s+([^.]+)/i,
     operation: "Compres",
@@ -41,7 +40,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "1031",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "1031" subject:"Compras (petición de autorización)"',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "1031" subject:"Compras (petición de autorización)"',
     amountRegex: /una\s+retenci(?:o|ó)n? de\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /por parte de\s+(.+?)\s+con la targeta/i,
     operation: "Online",
@@ -49,7 +48,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "1031",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "1031" subject:"Dinero de tarjeta retenido"',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "1031" subject:"Dinero de tarjeta retenido"',
     amountRegex: /una\s+retenci(?:o|ó)n? de\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /(?:de que|que)\s+(.+?)\s+ha realizado/i,
     operation: "Retención",
@@ -57,15 +56,15 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "4830",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:(S\'han retingut diners de la targeta)',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "4830" subject:"S\'han retingut diners de la targeta"',
     amountRegex: /una\s+retenci(?:o|ó)n? de\s+(\d+[.,]\d{2})\s+EUR/i,
-    merchantRegex: /t'informem que\s+(.+?)\s+ha efectuat/i,
+    merchantRegex: /t['’]informem que\s+(.+?)\s+ha efectuat/i,
     operation: "Retenció",
   },
   {
     cardIdentifier: "4830",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "4830" subject:(S\'ha efectuat un pagament amb la targeta)',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "4830" subject:(S\'ha efectuat un pagament amb la targeta)',
     amountRegex: /has pagat\s+(\d+[.,]\d{2})\s+EUR/i,
     merchantRegex: /EUR a\s+(.+?)\s+amb la targeta/i,
     operation: "Pagament",
@@ -73,7 +72,7 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "1031",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "1031" subject:(Se ha efectuado un pago con la tarjeta)',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "1031" subject:(Se ha efectuado un pago con la tarjeta)',
     amountRegex: /has pagado\s+(\d+[,.]\d{2})\s+EUR/i,
     merchantRegex: /en\s+([^.]+)\.\s*Consulta/i,
     operation: "Pago",
@@ -81,37 +80,108 @@ const BANK_RULES: BankRule[] = [
   {
     cardIdentifier: "1031",
     query:
-      'from:SantanderInforma@emailing.bancosantander-mail.es is:unread "1031" subject:(Pago realizado con tu tarjeta)',
+      'from:(SantanderInforma@emailing.bancosantander-mail.es OR SantanderInforma@comunicaciones.bancosantander.es) is:unread "1031" subject:(Pago realizado con tu tarjeta)',
     amountRegex: /has pagado\s+(\d+[,.]\d{2})\s+EUR/i,
     merchantRegex: /1031\s+en\s+([^.]+)/i,
     operation: "Pago",
   },
 ];
 
-function getEmailBody(payload: any): string {
+const HTML_ENTITIES: Record<string, string> = {
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  euro: "€",
+  aacute: "á",
+  Aacute: "Á",
+  agrave: "à",
+  Agrave: "À",
+  eacute: "é",
+  Eacute: "É",
+  egrave: "è",
+  Egrave: "È",
+  iacute: "í",
+  Iacute: "Í",
+  igrave: "ì",
+  Igrave: "Ì",
+  oacute: "ó",
+  Oacute: "Ó",
+  ograve: "ò",
+  Ograve: "Ò",
+  uacute: "ú",
+  Uacute: "Ú",
+  uuml: "ü",
+  Uuml: "Ü",
+  ccedil: "ç",
+  Ccedil: "Ç",
+  ntilde: "ñ",
+  Ntilde: "Ñ",
+};
+
+function decodeBase64Url(data: string): string {
+  return Buffer.from(
+    data.replace(/-/g, "+").replace(/_/g, "/"),
+    "base64",
+  ).toString("utf-8");
+}
+
+function findPartBody(payload: any, mimeType: string): string {
   if (!payload) return "";
+
+  if (payload.mimeType === mimeType && payload.body?.data) {
+    return decodeBase64Url(payload.body.data);
+  }
 
   if (payload.parts) {
     for (const part of payload.parts) {
-      if (part.mimeType === "text/plain" && part.body?.data) {
-        return Buffer.from(
-          part.body.data.replace(/-/g, "+").replace(/_/g, "/"),
-          "base64",
-        ).toString("utf-8");
-      }
-      if (part.parts) {
-        const body = getEmailBody(part);
-        if (body) return body;
-      }
+      const body = findPartBody(part, mimeType);
+      if (body.trim()) return body;
     }
   }
+  return "";
+}
+
+function getEmailBody(payload: any): string {
+  if (!payload) return "";
+
+  const plainBody = findPartBody(payload, "text/plain");
+  if (plainBody.trim()) return plainBody;
+
+  const htmlBody = findPartBody(payload, "text/html");
+  if (htmlBody.trim()) return htmlBody;
+
   if (payload.body?.data) {
-    return Buffer.from(
-      payload.body.data.replace(/-/g, "+").replace(/_/g, "/"),
-      "base64",
-    ).toString("utf-8");
+    return decodeBase64Url(payload.body.data);
   }
   return "";
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&zwnj;/gi, "")
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex) => {
+      const code = parseInt(hex, 16);
+      return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    })
+    .replace(/&#(\d+);/g, (match, dec) => {
+      const code = parseInt(dec, 10);
+      return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    })
+    .replace(/&([a-zA-Z]+);/g, (match, name) => HTML_ENTITIES[name] ?? match);
+}
+
+function cleanEmailText(text: string): string {
+  const withoutBlocks = text
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(?:p|div|tr|td|th|li|h[1-6])>/gi, " ")
+    .replace(/<[^>]*>/g, "");
+
+  return decodeHtmlEntities(withoutBlocks).replace(/\s+/g, " ").trim();
 }
 
 async function processMessage(
@@ -143,11 +213,7 @@ async function processMessage(
   const textToSearch = fullBody || snippet;
 
   // Clean the text before matching
-  const cleanedText = textToSearch
-    .replace(/<[^>]*>/g, "") // Strip HTML tags
-    .replace(/&zwnj;/g, "") // Remove zero-width non-joiners
-    .replace(/\s+/g, " ") // Collapse whitespace
-    .trim();
+  const cleanedText = cleanEmailText(textToSearch);
 
   // 3. Parse Transaction Data using the rule's regex
   const match = cleanedText.match(rule.amountRegex);
@@ -168,6 +234,7 @@ async function processMessage(
       : `Imported: ${rule.operation}`;
 
     // 4. Differential Update
+    const db = getDb();
     wasImported = await db.runTransaction(async (transaction) => {
       const debtRef = db.collection("debts").doc(debtInfo.id);
       const movementsRef = db.collection("debtMovements").doc(debtInfo.id);
@@ -296,6 +363,8 @@ function initializeGmailClient() {
     throw new Error("Missing Gmail OAuth secrets.");
   }
 
+  // Lazy-load googleapis to avoid exceeding Firebase CLI's 10s discovery timeout.
+  const { google } = require("googleapis") as typeof import("googleapis");
   const auth = new google.auth.OAuth2(clientId, clientSecret);
   auth.setCredentials({ refresh_token: refreshToken });
 
@@ -305,6 +374,7 @@ function initializeGmailClient() {
 
 async function processBankEmails() {
   const gmail = initializeGmailClient();
+  const db = getDb();
   let importedCount = 0;
 
   // Fetch all debts to link cards dynamically
